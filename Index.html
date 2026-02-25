@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0f">
+<title>BookFinder</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #07070c;
+    --surface: #111118;
+    --gold: #d4a843;
+    --gold-bright: #ffd866;
+    --cream: #f0ebe0;
+    --green: #4ade80;
+    --red: #f87171;
+    --blue: #60a5fa;
+  }
+
+- { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+body {
+background: var(–bg);
+color: var(–cream);
+font-family: ‘Outfit’, sans-serif;
+min-height: 100dvh;
+overflow-x: hidden;
+-webkit-font-smoothing: antialiased;
+}
+
+/* ─── SCREENS ─── */
+.screen { display: none; min-height: 100dvh; flex-direction: column; }
+.screen.active { display: flex; }
+
+/* ─── HOME SCREEN ─── */
+.home {
+justify-content: center;
+align-items: center;
+padding: 40px 24px;
+text-align: center;
+position: relative;
+overflow: hidden;
+}
+
+.home::before {
+content: ‘’;
+position: absolute;
+top: -50%;
+left: -50%;
+width: 200%;
+height: 200%;
+background: radial-gradient(ellipse at 50% 40%, rgba(212,168,67,0.06) 0%, transparent 60%);
+animation: ambientRotate 20s linear infinite;
+}
+
+@keyframes ambientRotate {
+from { transform: rotate(0deg); }
+to { transform: rotate(360deg); }
+}
+
+.logo {
+font-family: ‘Cormorant Garamond’, serif;
+font-size: 3.5rem;
+font-weight: 700;
+background: linear-gradient(135deg, var(–gold), var(–cream), var(–gold-bright));
+-webkit-background-clip: text;
+-webkit-text-fill-color: transparent;
+margin-bottom: 8px;
+position: relative;
+z-index: 1;
+}
+
+.logo-sub {
+font-family: ‘JetBrains Mono’, monospace;
+font-size: 0.65rem;
+color: rgba(240,235,224,0.3);
+letter-spacing: 6px;
+text-transform: uppercase;
+margin-bottom: 50px;
+position: relative;
+z-index: 1;
+}
+
+.home-actions {
+display: flex;
+flex-direction: column;
+gap: 14px;
+width: min(380px, 85vw);
+position: relative;
+z-index: 1;
+}
+
+.btn-primary {
+background: linear-gradient(135deg, var(–gold), #b8943f);
+color: var(–bg);
+border: none;
+border-radius: 16px;
+padding: 18px 28px;
+font-family: ‘Outfit’, sans-serif;
+font-weight: 600;
+font-size: 1.05rem;
+cursor: pointer;
+letter-spacing: 0.5px;
+transition: all 0.3s;
+display: flex;
+align-items: center;
+justify-content: center;
+gap: 10px;
+}
+
+.btn-primary:active { transform: scale(0.97); }
+
+.btn-secondary {
+background: rgba(255,255,255,0.04);
+color: var(–cream);
+border: 1px solid rgba(255,255,255,0.08);
+border-radius: 16px;
+padding: 16px 28px;
+font-family: ‘Outfit’, sans-serif;
+font-weight: 500;
+font-size: 0.95rem;
+cursor: pointer;
+transition: all 0.3s;
+display: flex;
+align-items: center;
+justify-content: center;
+gap: 10px;
+}
+
+.btn-secondary:active { transform: scale(0.97); }
+
+.book-count-badge {
+font-family: ‘JetBrains Mono’, monospace;
+font-size: 0.7rem;
+background: rgba(255,255,255,0.1);
+padding: 3px 10px;
+border-radius: 20px;
+margin-top: 30px;
+color: rgba(240,235,224,0.4);
+position: relative;
+z-index: 1;
+}
+
+.book-count-badge strong { color: var(–gold); }
+
+/* ─── SCAN SCREEN ─── */
+.scan-screen {
+position: relative;
+background: #000;
+}
+
+.camera-container {
+position: relative;
+flex: 1;
+overflow: hidden;
+}
+
+#cameraFeed {
+width: 100%;
+height: 100%;
+object-fit: cover;
+}
+
+/* Scan overlay */
+.scan-overlay {
+position: absolute;
+inset: 0;
+pointer-events: none;
+z-index: 5;
+}
+
+.scan-line {
+position: absolute;
+left: 0;
+right: 0;
+height: 2px;
+background: linear-gradient(90deg, transparent, var(–gold), var(–gold-bright), var(–gold), transparent);
+box-shadow: 0 0 20px rgba(212,168,67,0.5), 0 0 40px rgba(212,168,67,0.2);
+opacity: 0;
+transition: opacity 0.3s;
+}
+
+.scan-line.active {
+opacity: 1;
+animation: scanSweep 2.5s ease-in-out infinite;
+}
+
+@keyframes scanSweep {
+0% { top: 10%; }
+50% { top: 85%; }
+100% { top: 10%; }
+}
+
+.scan-corners {
+position: absolute;
+inset: 30px;
+border: 2px solid transparent;
+}
+
+.scan-corners::before, .scan-corners::after {
+content: ‘’;
+position: absolute;
+width: 25px;
+height: 25px;
+border-color: var(–gold);
+border-style: solid;
+}
+
+.scan-corners::before {
+top: 0; left: 0;
+border-width: 2px 0 0 2px;
+}
+
+.scan-corners::after {
+top: 0; right: 0;
+border-width: 2px 2px 0 0;
+}
+
+.scan-corners-bottom {
+position: absolute;
+inset: 30px;
+}
+
+.scan-corners-bottom::before, .scan-corners-bottom::after {
+content: ‘’;
+position: absolute;
+width: 25px;
+height: 25px;
+border-color: var(–gold);
+border-style: solid;
+}
+
+.scan-corners-bottom::before {
+bottom: 0; left: 0;
+border-width: 0 0 2px 2px;
+}
+
+.scan-corners-bottom::after {
+bottom: 0; right: 0;
+border-width: 0 2px 2px 0;
+}
+
+/* Scan HUD */
+.scan-hud-top {
+position: absolute;
+top: 0;
+left: 0;
+right: 0;
+padding: 16px 20px;
+background: linear-gradient(180deg, rgba(0,0,0,0.7), transparent);
+display: flex;
+justify-content: space-between;
+align-items: center;
+z-index: 10;
+}
+
+.scan-hud-top .back-btn {
+background: rgba(255,255,255,0.1);
+border: none;
+color: white;
+width: 40px;
+height: 40px;
+border-radius: 50%;
+font-size: 1.2rem;
+cursor: pointer;
+display: flex;
+align-items: center;
+justify-content: center;
+backdrop-filter: blur(10px);
+}
+
+.scan-status {
+font-family: ‘JetBrains Mono’, monospace;
+font-size: 0.7rem;
+letter-spacing: 2px;
+display: flex;
+align-items: center;
+gap: 8px;
+}
+
+.status-dot {
+width: 6px;
+height: 6px;
+border-radius: 50%;
+background: var(–green);
+animation: statusPulse 1.5s ease-in-out infinite;
+}
+
+.status-dot.scanning { background: var(–gold); }
+.status-dot.found { background: var(–green); animation: none; }
+.status-dot.idle { background: rgba(255,255,255,0.3); animation: none; }
+
+@keyframes statusPulse {
+0%, 100% { opacity: 0.4; transform: scale(0.8); }
+50% { opacity: 1; transform: scale(1.2); }
+}
+
+/* Search bar in scan mode */
+.scan-search {
+position: absolute;
+bottom: 0;
+left: 0;
+right: 0;
+padding: 20px;
+background: linear-gradient(0deg, rgba(0,0,0,0.85), rgba(0,0,0,0.5), transparent);
+z-index: 10;
+padding-bottom: max(20px, env(safe-area-inset-bottom));
+}
+
+.scan-search-box {
+display: flex;
+align-items: center;
+background: rgba(255,255,255,0.08);
+border: 1px solid rgba(255,255,255,0.12);
+border-radius: 16px;
+padding: 4px 6px 4px 18px;
+backdrop-filter: blur(20px);
+}
+
+.scan-search-box input {
+flex: 1;
+background: none;
+border: none;
+color: white;
+font-family: ‘Outfit’, sans-serif;
+font-size: 1rem;
+outline: none;
+padding: 10px 0;
+}
+
+.scan-search-box input::placeholder { color: rgba(255,255,255,0.35); }
+
+.scan-search-box .scan-go-btn {
+background: var(–gold);
+color: var(–bg);
+border: none;
+border-radius: 12px;
+padding: 10px 20px;
+font-family: ‘Outfit’, sans-serif;
+font-weight: 600;
+font-size: 0.85rem;
+cursor: pointer;
+letter-spacing: 1px;
+}
+
+.scan-info {
+text-align: center;
+margin-top: 10px;
+font-size: 0.75rem;
+color: rgba(255,255,255,0.35);
+font-family: ‘JetBrains Mono’, monospace;
+letter-spacing: 1px;
+}
+
+/* ─── FOUND OVERLAY ─── */
+.found-overlay {
+position: absolute;
+inset: 0;
+z-index: 20;
+display: none;
+flex-direction: column;
+justify-content: center;
+align-items: center;
+background: rgba(0,0,0,0.6);
+backdrop-filter: blur(4px);
+}
+
+.found-overlay.active {
+display: flex;
+animation: fadeInOverlay 0.4s ease-out;
+}
+
+@keyframes fadeInOverlay {
+from { opacity: 0; }
+to { opacity: 1; }
+}
+
+.found-card {
+background: rgba(15,15,22,0.95);
+border: 2px solid var(–gold);
+border-radius: 24px;
+padding: 35px 30px;
+text-align: center;
+max-width: 320px;
+width: 85vw;
+position: relative;
+animation: foundPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+box-shadow: 0 0 60px rgba(212,168,67,0.2), 0 0 120px rgba(212,168,67,0.08);
+}
+
+@keyframes foundPop {
+0% { transform: scale(0.5) rotate(-5deg); opacity: 0; }
+60% { transform: scale(1.05) rotate(1deg); }
+100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+.found-icon {
+font-size: 3rem;
+margin-bottom: 15px;
+animation: celebBounce 0.8s ease-out 0.3s both;
+}
+
+@keyframes celebBounce {
+0% { transform: translateY(-30px); opacity: 0; }
+50% { transform: translateY(5px); }
+100% { transform: translateY(0); opacity: 1; }
+}
+
+.found-title {
+font-family: ‘Cormorant Garamond’, serif;
+font-size: 1.6rem;
+font-weight: 700;
+color: var(–gold-bright);
+margin-bottom: 6px;
+line-height: 1.3;
+}
+
+.found-author {
+font-size: 0.9rem;
+color: rgba(240,235,224,0.5);
+font-style: italic;
+margin-bottom: 18px;
+}
+
+.found-location {
+background: rgba(212,168,67,0.1);
+border: 1px solid rgba(212,168,67,0.2);
+border-radius: 12px;
+padding: 14px 18px;
+margin-bottom: 20px;
+}
+
+.found-location .loc-label {
+font-family: ‘JetBrains Mono’, monospace;
+font-size: 0.6rem;
+color: rgba(240,235,224,0.35);
+letter-spacing: 3px;
+text-transform: uppercase;
+margin-bottom: 6px;
+}
+
+.found-location .loc-value {
+font-family: ‘Outfit’, sans-serif;
+font-size: 1rem;
+font-weight: 600;
+color: var(–gold);
+}
+
+.found-dismiss {
+background: rgba(255,255,255,0.06);
+border: 1px solid rgba(255,255,255,0.1);
+color: var(–cream);
+border-radius: 12px;
+padding: 12px 30px;
+font-family: ‘Outfit’, sans-serif;
+font-weight: 500;
+cursor: pointer;
+transition: all 0.3s;
+}
+
+/* Celebration particles */
+.celebration-particle {
+position: absolute;
+width: 4px;
+height: 4px;
+border-radius: 50%;
+pointer-events: none;
+z-index: 25;
+}
+
+/* ─── LIBRARY SCREEN ─── */
+.library-screen {
+padding: 20px;
+padding-bottom: max(20px, env(safe-area-inset-bottom));
+}
+
+.lib-header {
+display: flex;
+justify-content: space-between;
+align-items: center;
+margin-bottom: 25px;
+padding-top: 10px;
+}
+
+.lib-header h2 {
+font-family: ‘Cormorant Garamond’, serif;
+font-size: 1.6rem;
+font-weight: 700;
+color: var(–gold);
+}
+
+.lib-back {
+background: rgba(255,255,255,0.06);
+border: 1px solid rgba(255,255,255,0.08);
+color: var(–cream);
+border-radius: 10px;
+padding: 8px 16px;
+font-family: ‘Outfit’, sans-serif;
+font-size: 0.8rem;
+cursor: pointer;
+}
+
+.shelf-group {
+margin-bottom: 25px;
+}
+
+.shelf-label {
+font-family: ‘JetBrains Mono’, monospace;
+font-size: 0.65rem;
+color: rgba(240,235,224,0.3);
+letter-spacing: 3px;
+text-transform: uppercase;
+margin-bottom: 10px;
+display: flex;
+align-items: center;
+gap: 8px;
+}
+
+.shelf-label::after {
+content: ‘’;
+flex: 1;
+height: 1px;
+background: rgba(255,255,255,0.05);
+}
+
+.shelf-books-list {
+display: flex;
+flex-direction: column;
+gap: 6px;
+}
+
+.book-item {
+display: flex;
+align-items: center;
+gap: 12px;
+padding: 12px 16px;
+background: rgba(255,255,255,0.02);
+border: 1px solid rgba(255,255,255,0.04);
+border-radius: 12px;
+transition: all 0.2s;
+}
+
+.book-item .book-color {
+width: 6px;
+height: 36px;
+border-radius: 3px;
+flex-shrink: 0;
+}
+
+.book-item .book-info { flex: 1; }
+
+.book-item .book-info .bi-title {
+font-weight: 500;
+font-size: 0.9rem;
+color: var(–cream);
+margin-bottom: 2px;
+}
+
+.book-item .book-info .bi-author {
+font-size: 0.75rem;
+color: rgba(240,235,224,0.35);
+font-style: italic;
+}
+
+.book-item .book-pos {
+font-family: ‘JetBrains Mono’, monospace;
+font-size: 0.65rem;
+color: rgba(240,235,224,0.25);
+text-align: right;
+}
+
+.book-item .delete-book {
+background: none;
+border: none;
+color: rgba(255,80,80,0.4);
+font-size: 1rem;
+cursor: pointer;
+padding: 4px;
+opacity: 0;
+transition: opacity 0.2s;
+}
+
+.book-item:hover .delete-book,
+.book-item:active .delete-book { opacity: 1; }
+
+.empty-lib {
+text-align: center;
+padding: 60px 20px;
+color: rgba(240,235,224,0.2);
+}
+
+.empty-lib .el-icon { font-size: 3rem; margin-bottom: 15px; }
+.empty-lib p { font-size: 0.9rem; line-height: 1.6; }
+
+/* ─── NOT FOUND overlay ─── */
+.not-found-overlay {
+position: absolute;
+inset: 0;
+z-index: 20;
+display: none;
+flex-direction: column;
+justify-content: center;
+align-items: center;
+background: rgba(0,0,0,0.6);
+backdrop-filter: blur(4px);
+}
+
+.not-found-overlay.active {
+display: flex;
+animation: fadeInOverlay 0.4s ease-out;
+}
+
+.nf-card {
+background: rgba(15,15,22,0.95);
+border: 2px solid rgba(248,113,113,0.4);
+border-radius: 24px;
+padding: 35px 30px;
+text-align: center;
+max-width: 300px;
+width: 85vw;
+animation: foundPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.nf-card .nf-icon { font-size: 2.5rem; margin-bottom: 12px; }
+
+.nf-card .nf-text {
+font-family: ‘Cormorant Garamond’, serif;
+font-size: 1.1rem;
+color: rgba(240,235,224,0.6);
+font-style: italic;
+margin-bottom: 18px;
+line-height: 1.5;
+}
+
+.nf-card .nf-title-searched {
+color: var(–red);
+font-weight: 600;
+font-style: normal;
+}
+
+/* ─── CAPTURE CANVAS (hidden) ─── */
+#captureCanvas { display: none; }
+
+/* ─── MANUAL ADD MODAL ─── */
+.modal-backdrop {
+position: fixed;
+inset: 0;
+background: rgba(0,0,0,0.7);
+backdrop-filter: blur(6px);
+z-index: 50;
+display: none;
+justify-content: center;
+align-items: center;
+}
+
+.modal-backdrop.active { display: flex; }
+
+.modal {
+background: var(–surface);
+border: 1px solid rgba(255,255,255,0.08);
+border-radius: 20px;
+padding: 30px 24px;
+width: min(400px, 90vw);
+animation: foundPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.modal h3 {
+font-family: ‘Cormorant Garamond’, serif;
+font-size: 1.4rem;
+color: var(–gold);
+margin-bottom: 20px;
+text-align: center;
+}
+
+.modal-field {
+margin-bottom: 14px;
+}
+
+.modal-field label {
+display: block;
+font-size: 0.7rem;
+color: rgba(240,235,224,0.35);
+letter-spacing: 2px;
+text-transform: uppercase;
+margin-bottom: 6px;
+font-family: ‘JetBrains Mono’, monospace;
+}
+
+.modal-field input, .modal-field select {
+width: 100%;
+background: rgba(255,255,255,0.04);
+border: 1px solid rgba(255,255,255,0.1);
+border-radius: 10px;
+padding: 12px 14px;
+color: var(–cream);
+font-family: ‘Outfit’, sans-serif;
+font-size: 0.9rem;
+outline: none;
+transition: border-color 0.3s;
+}
+
+.modal-field input:focus, .modal-field select:focus {
+border-color: rgba(212,168,67,0.4);
+}
+
+.modal-actions {
+display: flex;
+gap: 10px;
+margin-top: 20px;
+}
+
+.modal-actions button {
+flex: 1;
+padding: 12px;
+border-radius: 10px;
+font-family: ‘Outfit’, sans-serif;
+font-weight: 600;
+cursor: pointer;
+border: none;
+font-size: 0.9rem;
+}
+
+.modal-actions .modal-cancel {
+background: rgba(255,255,255,0.06);
+color: var(–cream);
+}
+
+.modal-actions .modal-confirm {
+background: var(–gold);
+color: var(–bg);
+}
+</style>
+
+</head>
+<body>
+
+<!-- ═══════ HOME SCREEN ═══════ -->
+
+<div class="screen home active" id="homeScreen">
+  <div class="logo">BookFinder</div>
+  <div class="logo-sub">Trouvez vos livres</div>
+
+  <div class="home-actions">
+    <button class="btn-primary" id="btnStartScan">
+      📷 Scanner ma bibliothèque
+    </button>
+    <button class="btn-secondary" id="btnViewLibrary">
+      📚 Voir mes livres
+    </button>
+    <button class="btn-secondary" id="btnAddManual">
+      ✏️ Ajouter manuellement
+    </button>
+  </div>
+
+  <div class="book-count-badge" id="homeBadge">
+    <strong id="homeCount">0</strong> livres enregistrés
+  </div>
+</div>
+
+<!-- ═══════ SCAN SCREEN ═══════ -->
+
+<div class="screen scan-screen" id="scanScreen">
+  <div class="camera-container">
+    <video id="cameraFeed" autoplay playsinline muted></video>
+    <canvas id="captureCanvas"></canvas>
+
+```
+<!-- Scan visual overlay -->
+<div class="scan-overlay">
+  <div class="scan-line" id="scanLine"></div>
+  <div class="scan-corners"></div>
+  <div class="scan-corners-bottom"></div>
+</div>
+
+<!-- HUD top -->
+<div class="scan-hud-top">
+  <button class="back-btn" id="scanBack">←</button>
+  <div class="scan-status">
+    <div class="status-dot idle" id="statusDot"></div>
+    <span id="statusText">PRÊT</span>
+  </div>
+</div>
+
+<!-- Found overlay -->
+<div class="found-overlay" id="foundOverlay">
+  <div class="found-card">
+    <div class="found-icon">📖✨</div>
+    <div class="found-title" id="foundTitle"></div>
+    <div class="found-author" id="foundAuthor"></div>
+    <div class="found-location">
+      <div class="loc-label">Localisé sur l'écran</div>
+      <div class="loc-value" id="foundLoc">Visible dans le cadre !</div>
+    </div>
+    <button class="found-dismiss" id="foundDismiss">Continuer le scan</button>
+  </div>
+</div>
+
+<!-- Not found overlay -->
+<div class="not-found-overlay" id="notFoundOverlay">
+  <div class="nf-card">
+    <div class="nf-icon">🔍</div>
+    <div class="nf-text">
+      <span class="nf-title-searched" id="nfTitle"></span><br>
+      n'est pas visible sur cette étagère.<br>Essayez de viser une autre zone !
+    </div>
+    <button class="found-dismiss" id="nfDismiss">Continuer</button>
+  </div>
+</div>
+```
+
+  </div>
+
+  <!-- Search bar bottom -->
+
+  <div class="scan-search">
+    <div class="scan-search-box">
+      <input type="text" id="scanSearchInput" placeholder="Quel livre cherchez-vous ?" autocomplete="off" />
+      <button class="scan-go-btn" id="scanGoBtn">CHERCHER</button>
+    </div>
+    <div class="scan-info" id="scanInfoText">Visez vos étagères · scan auto toutes les 3s</div>
+  </div>
+</div>
+
+<!-- ═══════ LIBRARY SCREEN ═══════ -->
+
+<div class="screen library-screen" id="libraryScreen">
+  <div class="lib-header">
+    <h2>📚 Ma Bibliothèque</h2>
+    <button class="lib-back" id="libBack">← Retour</button>
+  </div>
+  <div id="libraryContent"></div>
+</div>
+
+<!-- ═══════ ADD MANUAL MODAL ═══════ -->
+
+<div class="modal-backdrop" id="addModal">
+  <div class="modal">
+    <h3>✏️ Ajouter un livre</h3>
+    <div class="modal-field">
+      <label>Titre</label>
+      <input type="text" id="modalTitle" placeholder="Le Petit Prince" />
+    </div>
+    <div class="modal-field">
+      <label>Auteur</label>
+      <input type="text" id="modalAuthor" placeholder="Antoine de Saint-Exupéry" />
+    </div>
+    <div class="modal-field">
+      <label>Étagère</label>
+      <input type="text" id="modalShelf" placeholder="Étagère du salon, Bureau, etc." />
+    </div>
+    <div class="modal-actions">
+      <button class="modal-cancel" id="modalCancel">Annuler</button>
+      <button class="modal-confirm" id="modalConfirm">Ajouter</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// BookFinder PWA — Semi-live camera scan
+// ═══════════════════════════════════════
+
+const APP = {
+  books: [],
+  stream: null,
+  scanInterval: null,
+  isScanning: false,
+  searchQuery: '',
+};
+
+// ─── Storage ───
+function loadBooks() {
+  try {
+    const raw = localStorage.getItem('bookfinder_books');
+    if (raw) APP.books = JSON.parse(raw);
+  } catch(e) { APP.books = []; }
+}
+
+function saveBooks() {
+  try { localStorage.setItem('bookfinder_books', JSON.stringify(APP.books)); } catch(e) {}
+}
+
+function updateCounts() {
+  document.getElementById('homeCount').textContent = APP.books.length;
+}
+
+// ─── Screen navigation ───
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ─── Camera ───
+async function startCamera() {
+  try {
+    APP.stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } },
+      audio: false
+    });
+    const video = document.getElementById('cameraFeed');
+    video.srcObject = APP.stream;
+    await video.play();
+    return true;
+  } catch(e) {
+    alert("Impossible d'accéder à la caméra. Vérifiez les permissions de votre navigateur.");
+    return false;
+  }
+}
+
+function stopCamera() {
+  if (APP.stream) {
+    APP.stream.getTracks().forEach(t => t.stop());
+    APP.stream = null;
+  }
+  stopAutoScan();
+}
+
+// ─── Capture frame ───
+function captureFrame() {
+  const video = document.getElementById('cameraFeed');
+  const canvas = document.getElementById('captureCanvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(video, 0, 0);
+  return canvas.toDataURL('image/jpeg', 0.7);
+}
+
+// ─── Auto scan loop ───
+function startAutoScan() {
+  if (APP.scanInterval) return;
+
+  APP.scanInterval = setInterval(async () => {
+    if (APP.isScanning || !APP.searchQuery) return;
+
+    APP.isScanning = true;
+    setStatus('scanning', 'ANALYSE...');
+
+    try {
+      const imageData = captureFrame();
+      const base64 = imageData.split(',')[1];
+
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          messages: [{
+            role: 'user',
+            content: [
+              {
+                type: 'image',
+                source: { type: 'base64', media_type: 'image/jpeg', data: base64 }
+              },
+              {
+                type: 'text',
+                text: `Tu es un assistant de bibliothèque. Regarde cette image d'étagère/bibliothèque. 
+
+TÂCHE : Identifie TOUS les titres de livres que tu peux lire sur les tranches visibles.
+
+Puis vérifie si le livre recherché "${APP.searchQuery}" (ou un titre très proche) est visible.
+
+Réponds UNIQUEMENT en JSON strict, sans markdown :
+{
+  "books_visible": [{"title": "...", "author": "si visible"}],
+  "target_found": true/false,
+  "target_match": "titre exact trouvé si applicable",
+  "confidence": "high/medium/low"
+}
+
+Si l'image ne montre pas de livres ou est floue, réponds :
+{"books_visible": [], "target_found": false, "target_match": "", "confidence": "low"}`
+              }
+            ]
+          }]
+        })
+      });
+
+      const data = await response.json();
+      const text = data.content?.map(c => c.text || '').join('') || '';
+      const clean = text.replace(/```json|```/g, '').trim();
+      
+      try {
+        const result = JSON.parse(clean);
+
+        // Save discovered books
+        if (result.books_visible && result.books_visible.length > 0) {
+          let newCount = 0;
+          result.books_visible.forEach(b => {
+            if (!b.title) return;
+            const exists = APP.books.some(existing => 
+              existing.title.toLowerCase() === b.title.toLowerCase()
+            );
+            if (!exists) {
+              APP.books.push({
+                title: b.title,
+                author: b.author || 'Inconnu',
+                shelf: 'Scanné',
+                addedAt: new Date().toISOString()
+              });
+              newCount++;
+            }
+          });
+          if (newCount > 0) {
+            saveBooks();
+            updateCounts();
+            document.getElementById('scanInfoText').textContent = 
+              `+${newCount} livres détectés · ${APP.books.length} au total`;
+          }
+        }
+
+        // Check if target found
+        if (result.target_found && result.confidence !== 'low') {
+          stopAutoScan();
+          showFoundOverlay(result.target_match || APP.searchQuery, result);
+        } else {
+          setStatus('scanning', `${result.books_visible?.length || 0} LIVRES VUS`);
+        }
+
+      } catch(parseErr) {
+        setStatus('idle', 'RÉESSAI...');
+      }
+
+    } catch(fetchErr) {
+      setStatus('idle', 'ERREUR RÉSEAU');
+    }
+
+    APP.isScanning = false;
+  }, 3000);
+
+  document.getElementById('scanLine').classList.add('active');
+}
+
+function stopAutoScan() {
+  if (APP.scanInterval) {
+    clearInterval(APP.scanInterval);
+    APP.scanInterval = null;
+  }
+  document.getElementById('scanLine').classList.remove('active');
+}
+
+// ─── Status indicator ───
+function setStatus(state, text) {
+  const dot = document.getElementById('statusDot');
+  const txt = document.getElementById('statusText');
+  dot.className = 'status-dot ' + state;
+  txt.textContent = text;
+}
+
+// ─── Found overlay ───
+function showFoundOverlay(title, result) {
+  const overlay = document.getElementById('foundOverlay');
+  document.getElementById('foundTitle').textContent = title;
+  
+  const matchedBook = APP.books.find(b => 
+    b.title.toLowerCase().includes(title.toLowerCase()) || 
+    title.toLowerCase().includes(b.title.toLowerCase())
+  );
+  
+  document.getElementById('foundAuthor').textContent = matchedBook?.author || result?.books_visible?.[0]?.author || '';
+  document.getElementById('foundLoc').textContent = 'Visible sur votre étagère !';
+  
+  overlay.classList.add('active');
+  setStatus('found', 'TROUVÉ !');
+  spawnCelebration();
+}
+
+function spawnCelebration() {
+  const overlay = document.getElementById('foundOverlay');
+  const colors = ['#ffd866', '#d4a843', '#ff6b6b', '#4ade80', '#60a5fa', '#f0ebe0'];
+  
+  for (let i = 0; i < 30; i++) {
+    const p = document.createElement('div');
+    p.className = 'celebration-particle';
+    p.style.background = colors[Math.floor(Math.random() * colors.length)];
+    p.style.left = '50%';
+    p.style.top = '50%';
+    overlay.appendChild(p);
+
+    const angle = (Math.PI * 2 * i) / 30;
+    const dist = 80 + Math.random() * 150;
+    const dx = Math.cos(angle) * dist;
+    const dy = Math.sin(angle) * dist;
+    const size = 3 + Math.random() * 5;
+
+    p.animate([
+      { opacity: 1, transform: `translate(-50%, -50%) scale(1)`, width: size + 'px', height: size + 'px' },
+      { opacity: 0, transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0)`, width: size + 'px', height: size + 'px' }
+    ], { duration: 1000 + Math.random() * 600, easing: 'cubic-bezier(0,0,0.2,1)' });
+
+    setTimeout(() => p.remove(), 1600);
+  }
+}
+
+// ─── Search trigger ───
+function triggerSearch() {
+  const query = document.getElementById('scanSearchInput').value.trim();
+  if (!query) return;
+
+  APP.searchQuery = query;
+
+  // Close any open overlays
+  document.getElementById('foundOverlay').classList.remove('active');
+  document.getElementById('notFoundOverlay').classList.remove('active');
+
+  setStatus('scanning', 'RECHERCHE...');
+  document.getElementById('scanInfoText').textContent = `Recherche : "${query}" · scan en cours...`;
+
+  // Do one immediate scan then start auto
+  stopAutoScan();
+  APP.isScanning = false;
+  startAutoScan();
+}
+
+// ─── Library view ───
+function renderLibrary() {
+  const container = document.getElementById('libraryContent');
+
+  if (APP.books.length === 0) {
+    container.innerHTML = `
+      <div class="empty-lib">
+        <div class="el-icon">📚</div>
+        <p>Aucun livre enregistré.<br>Scannez vos étagères ou ajoutez des livres manuellement !</p>
+      </div>`;
+    return;
+  }
+
+  // Group by shelf
+  const shelves = {};
+  APP.books.forEach((b, i) => {
+    const key = b.shelf || 'Non classé';
+    if (!shelves[key]) shelves[key] = [];
+    shelves[key].push({ ...b, _idx: i });
+  });
+
+  const COLORS = ['#8B0000','#00008B','#006400','#4B0082','#8B4513','#2F4F4F','#800020','#1a1a6e'];
+
+  let html = '';
+  Object.keys(shelves).forEach(shelfName => {
+    html += `<div class="shelf-group">
+      <div class="shelf-label">${shelfName} · ${shelves[shelfName].length} livres</div>
+      <div class="shelf-books-list">`;
+
+    shelves[shelfName].forEach((book, pos) => {
+      const color = COLORS[book._idx % COLORS.length];
+      html += `
+        <div class="book-item">
+          <div class="book-color" style="background:${color}"></div>
+          <div class="book-info">
+            <div class="bi-title">${book.title}</div>
+            <div class="bi-author">${book.author}</div>
+          </div>
+          <div class="book-pos">#${pos + 1}</div>
+          <button class="delete-book" onclick="deleteBook(${book._idx})">✕</button>
+        </div>`;
+    });
+
+    html += `</div></div>`;
+  });
+
+  container.innerHTML = html;
+}
+
+function deleteBook(idx) {
+  APP.books.splice(idx, 1);
+  saveBooks();
+  updateCounts();
+  renderLibrary();
+}
+
+// ─── Event listeners ───
+document.getElementById('btnStartScan').addEventListener('click', async () => {
+  showScreen('scanScreen');
+  const ok = await startCamera();
+  if (!ok) showScreen('homeScreen');
+  else setStatus('idle', 'PRÊT');
+});
+
+document.getElementById('scanBack').addEventListener('click', () => {
+  stopCamera();
+  showScreen('homeScreen');
+  updateCounts();
+});
+
+document.getElementById('scanGoBtn').addEventListener('click', triggerSearch);
+document.getElementById('scanSearchInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') triggerSearch();
+});
+
+document.getElementById('foundDismiss').addEventListener('click', () => {
+  document.getElementById('foundOverlay').classList.remove('active');
+  APP.searchQuery = '';
+  APP.isScanning = false;
+  stopAutoScan();
+  setStatus('idle', 'PRÊT');
+  document.getElementById('scanInfoText').textContent = 'Visez vos étagères · scan auto toutes les 3s';
+});
+
+document.getElementById('nfDismiss').addEventListener('click', () => {
+  document.getElementById('notFoundOverlay').classList.remove('active');
+});
+
+document.getElementById('btnViewLibrary').addEventListener('click', () => {
+  renderLibrary();
+  showScreen('libraryScreen');
+});
+
+document.getElementById('libBack').addEventListener('click', () => {
+  showScreen('homeScreen');
+  updateCounts();
+});
+
+document.getElementById('btnAddManual').addEventListener('click', () => {
+  document.getElementById('addModal').classList.add('active');
+});
+
+document.getElementById('modalCancel').addEventListener('click', () => {
+  document.getElementById('addModal').classList.remove('active');
+});
+
+document.getElementById('modalConfirm').addEventListener('click', () => {
+  const title = document.getElementById('modalTitle').value.trim();
+  const author = document.getElementById('modalAuthor').value.trim();
+  const shelf = document.getElementById('modalShelf').value.trim();
+  if (!title) return;
+
+  APP.books.push({
+    title,
+    author: author || 'Inconnu',
+    shelf: shelf || 'Non classé',
+    addedAt: new Date().toISOString()
+  });
+  saveBooks();
+  updateCounts();
+
+  document.getElementById('modalTitle').value = '';
+  document.getElementById('modalAuthor').value = '';
+  document.getElementById('modalShelf').value = '';
+  document.getElementById('addModal').classList.remove('active');
+});
+
+// ─── Init ───
+loadBooks();
+updateCounts();
+</script>
+
+</body>
+</html>
